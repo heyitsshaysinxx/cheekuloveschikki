@@ -292,3 +292,18 @@ CREATE POLICY "Allow all photo deletes"
   ON storage.objects FOR DELETE
   TO authenticated
   USING (bucket_id = 'photos' AND auth.uid() IS NOT NULL);
+
+-- --------------------------------------------------------------------
+-- 8. EXPLICIT TABLE/SCHEMA GRANTS & POSTGREST SCHEMA CACHE RELOAD
+--    Required on new Supabase projects so authenticated users never hit 42501.
+-- --------------------------------------------------------------------
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT ON public.profiles TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.memories TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.memory_entries TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.photostrips TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.strip_photos TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.strip_stickers TO authenticated;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
+
+NOTIFY pgrst, 'reload schema';

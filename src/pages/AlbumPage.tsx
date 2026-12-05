@@ -7,9 +7,11 @@ import {
   X,
   ExternalLink,
   Trash2,
+  AlertCircle,
 } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
 import { PhotostripViewer } from '@/components/photostrip/PhotostripViewer';
+import { useAuth } from '@/features/auth/AuthContext';
 import { fetchAlbumPhotostrips, deletePhotostrip } from '@/services/photostripService';
 import { resolvePhotoUrl } from '@/services/storageService';
 import { Photostrip } from '@/types/database';
@@ -20,21 +22,27 @@ import { formatDatePretty } from '@/lib/utils';
  * with full preview modal, high-res PNG export, and storage-backed deletion.
  */
 export const AlbumPage: React.FC = () => {
+  const { user, loading: authLoading } = useAuth();
   const [strips, setStrips] = useState<Photostrip[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedStripForModal, setSelectedStripForModal] = useState<Photostrip | null>(null);
 
   useEffect(() => {
-    loadStrips();
-  }, []);
+    if (!authLoading && user) {
+      loadStrips();
+    }
+  }, [authLoading, user?.id]);
 
   const loadStrips = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const data = await fetchAlbumPhotostrips();
       setStrips(data);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to load album strips:', err);
+      setLoadError(err?.message || 'Could not load photostrips from database.');
     } finally {
       setLoading(false);
     }
@@ -74,6 +82,18 @@ export const AlbumPage: React.FC = () => {
           <div className="py-20 flex flex-col items-center justify-center gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-scrapbook-pink-500" />
             <p className="text-xs text-scrapbook-softgray font-medium">Developing our photostrips...</p>
+          </div>
+        ) : loadError ? (
+          <div className="bg-red-50 border border-red-200 rounded-squircle p-6 text-center flex flex-col items-center gap-3">
+            <AlertCircle className="w-6 h-6 text-red-500" />
+            <p className="text-xs sm:text-sm text-red-700 font-medium max-w-lg">{loadError}</p>
+            <button
+              type="button"
+              onClick={loadStrips}
+              className="px-5 py-2 rounded-full bg-red-500 hover:bg-red-600 text-white text-xs font-semibold transition-colors"
+            >
+              Retry
+            </button>
           </div>
         ) : strips.length === 0 ? (
           <div className="bg-white rounded-squircle p-12 text-center flex flex-col items-center justify-center border border-dashed border-scrapbook-pink-200 shadow-soft">

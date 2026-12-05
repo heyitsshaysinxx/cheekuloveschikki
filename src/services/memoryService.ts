@@ -91,6 +91,67 @@ function extractStoragePathsFromPhotoRows(photoRows: { storage_path?: string }[]
 }
 
 /**
+ * Fallback query that fetches memories and child tables separately when PostgREST
+ * nested foreign-key joins fail (e.g., stale schema cache on a newly created database).
+ */
+async function fetchMemoriesUnjoined(): Promise<Memory[]> {
+  const { data: rawMemories, error: memError } = await supabase
+    .from('memories')
+    .select('*')
+    .order('memory_date', { ascending: false });
+
+  if (memError) {
+    throw new Error(
+      `Database read failed (${memError.message}). Run supabase/migrations/01_fix_grants_and_reload_schema.sql in Supabase SQL Editor.`
+    );
+  }
+
+  if (!rawMemories || rawMemories.length === 0) return [];
+
+  const memIds = rawMemories.map((m: any) => m.id);
+  const [{ data: profiles }, { data: strips }, { data: entries }] = await Promise.all([
+    supabase.from('profiles').select('*'),
+    supabase.from('photostrips').select('*').in('memory_id', memIds),
+    supabase.from('memory_entries').select('*').in('memory_id', memIds),
+  ]);
+
+  const stripIds = (strips || []).map((s: any) => s.id);
+  const [{ data: stripPhotos }, { data: stripStickers }] =
+    stripIds.length > 0
+      ? await Promise.all([
+          supabase.from('strip_photos').select('*').in('photostrip_id', stripIds),
+          supabase.from('strip_stickers').select('*').in('photostrip_id', stripIds),
+        ])
+      : [{ data: [] }, { data: [] }];
+
+  const profileMap = new Map((profiles || []).map((p: any) => [p.id, p]));
+
+  return rawMemories
+    .filter((m: any) => !m.id.startsWith('demo-') && m.id !== 'demo-memory-1')
+    .map((m: any) => {
+      const strip = (strips || []).find((s: any) => s.memory_id === m.id);
+      const hydratedStrip = strip
+        ? {
+            ...strip,
+            photos: (stripPhotos || []).filter((p: any) => p.photostrip_id === strip.id),
+            stickers: (stripStickers || []).filter((st: any) => st.photostrip_id === strip.id),
+          }
+        : undefined;
+
+      const hydratedEntries = (entries || [])
+        .filter((e: any) => e.memory_id === m.id)
+        .map((e: any) => ({ ...e, author: profileMap.get(e.author_id) }));
+
+      return normalizeMemory({
+        ...m,
+        creator: profileMap.get(m.creator_id),
+        photostrip: hydratedStrip,
+        entries: hydratedEntries,
+      });
+    });
+}
+
+/**
  * Fetches all memories ordered newest-first, joining creator, replies, and photostrip metadata.
  */
 export async function fetchMemories(): Promise<Memory[]> {
@@ -115,8 +176,10 @@ export async function fetchMemories(): Promise<Memory[]> {
       .order('memory_date', { ascending: false });
 
     if (error) {
-      console.warn('Supabase fetch memories error, falling back to local store:', error.message);
-      return getLocalMemories();
+      console.warn('Supabase nested fetchMemories error, trying unjoined query:', error.message);
+      const unjoined = await fetchMemoriesUnjoined();
+      saveLocalMemories(unjoined);
+      return unjoined;
     }
 
     const filtered = (data || [])
@@ -127,7 +190,10 @@ export async function fetchMemories(): Promise<Memory[]> {
     saveLocalMemories(filtered);
 
     return filtered;
-  } catch (err) {
+  } catch (err: any) {
+    if (err?.message?.includes('Database read failed')) {
+      throw err;
+    }
     console.warn('fetchMemories exception:', err);
     return getLocalMemories();
   }
@@ -212,6 +278,12 @@ export async function fetchMemoryById(id: string): Promise<Memory | null> {
       .maybeSingle();
 
     if (error || !data) {
+      // Fallback: if nested join failed on schema cache, fetch raw memory + children directly
+      if (error && isValidUuid(id)) {
+        const list = await fetchMemoriesUnjoined();
+        const found = list.find((m) => m.id === id);
+        if (found) return found;
+      }
       return getLocalMemories().find((m) => m.id === id) || null;
     }
 

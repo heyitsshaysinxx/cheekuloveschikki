@@ -100,14 +100,10 @@ cheeku-loves-chikki/
 │   ├── main.tsx                            # React DOM entry point
 │   └── vite-env.d.ts                       # Vite environment typings
 ├── supabase/
-│   ├── migrations/                         # Incremental migrations for existing DBs
-│   │   ├── 01_initial_schema.sql
-│   │   ├── 02_storage_setup.sql
-│   │   ├── 03_fix_all_rls_and_storage.sql
-│   │   ├── 04_fix_delete_and_profiles.sql
-│   │   ├── 05_security_and_profile_fixes.sql
-│   │   └── 06_gmail_identity_and_fixes.sql # Latest migration for existing DBs
-│   └── schema_fresh_setup.sql              # Single-file setup script for a fresh new DB
+│   ├── migrations/
+│   │   └── 01_fix_grants_and_reload_schema.sql # Grants & PostgREST cache reload helper
+│   ├── flush_test_data.sql                 # Clears test memories/photostrips while keeping schema & accounts
+│   └── schema_fresh_setup.sql              # Single-file setup script for the fresh Supabase DB
 ├── .env.example                            # Environment variable template
 ├── .gitignore
 ├── index.html
@@ -152,8 +148,9 @@ npm run build
    - `dikshapanwar2010@gmail.com`
 5. Go to **Project Settings → API** and copy your **Project URL** (`VITE_SUPABASE_URL`) and **anon public key** (`VITE_SUPABASE_ANON_KEY`).
 
-### Option B: Updating an Existing Database
-- Open **SQL Editor → New Query** in your existing Supabase project and run [`supabase/migrations/06_gmail_identity_and_fixes.sql`](file:///d:/Projects/website/supabase/migrations/06_gmail_identity_and_fixes.sql).
+### Option B: Flushing Test Data After Testing
+- Open **SQL Editor → New Query** and run [`supabase/flush_test_data.sql`](file:///d:/Projects/website/supabase/flush_test_data.sql) to wipe only test memories, replies, and photostrips while preserving tables, RLS policies, profiles, and Auth users (then empty the `photos` bucket in **Storage → photos** if needed).
+- If you ever get a `permission denied` error after setup, run [`supabase/migrations/01_fix_grants_and_reload_schema.sql`](file:///d:/Projects/website/supabase/migrations/01_fix_grants_and_reload_schema.sql).
 
 ---
 

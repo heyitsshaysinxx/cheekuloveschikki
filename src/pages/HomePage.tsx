@@ -10,6 +10,7 @@ import {
   Camera,
   Loader2,
   Trash2,
+  AlertCircle,
 } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
 import { CalendarModal } from '@/components/calendar/CalendarModal';
@@ -24,23 +25,28 @@ import { getFixedDisplayName } from '@/lib/coupleIdentity';
  * quick navigation cards, and access to the Calendar modal.
  */
 export const HomePage: React.FC = () => {
-  const { user, profile } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const [memories, setMemories] = useState<Memory[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
-    loadMemories();
-  }, []);
+    if (!authLoading && user) {
+      loadMemories();
+    }
+  }, [authLoading, user?.id]);
 
   const loadMemories = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const data = await fetchMemories();
       setMemories(data);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to load memories:', err);
+      setLoadError(err?.message || 'Could not load memories from database.');
     } finally {
       setLoading(false);
     }
@@ -153,6 +159,18 @@ export const HomePage: React.FC = () => {
             <div className="py-16 flex flex-col items-center justify-center gap-3">
               <Loader2 className="w-6 h-6 animate-spin text-scrapbook-pink-500" />
               <p className="text-xs text-scrapbook-softgray font-medium">Gathering our memories...</p>
+            </div>
+          ) : loadError ? (
+            <div className="bg-red-50 border border-red-200 rounded-squircle p-6 text-center flex flex-col items-center gap-3">
+              <AlertCircle className="w-6 h-6 text-red-500" />
+              <p className="text-xs sm:text-sm text-red-700 font-medium max-w-lg">{loadError}</p>
+              <button
+                type="button"
+                onClick={loadMemories}
+                className="px-5 py-2 rounded-full bg-red-500 hover:bg-red-600 text-white text-xs font-semibold transition-colors"
+              >
+                Retry
+              </button>
             </div>
           ) : memories.length === 0 ? (
             <div className="bg-white rounded-squircle p-10 border border-dashed border-scrapbook-pink-200 text-center flex flex-col items-center justify-center shadow-soft">

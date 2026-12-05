@@ -57,6 +57,46 @@ function saveLocalStrips(strips: Photostrip[]) {
 }
 
 /**
+ * Fallback query fetching photostrips and child photos/stickers separately
+ * when PostgREST nested joins fail (e.g., stale schema cache on a fresh DB).
+ */
+async function fetchAlbumPhotostripsUnjoined(): Promise<Photostrip[]> {
+  const { data: rawStrips, error: stripError } = await supabase
+    .from('photostrips')
+    .select('*')
+    .order('strip_date', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (stripError) {
+    throw new Error(
+      `Database read failed (${stripError.message}). Run supabase/migrations/01_fix_grants_and_reload_schema.sql in Supabase SQL Editor.`
+    );
+  }
+
+  if (!rawStrips || rawStrips.length === 0) return [];
+
+  const stripIds = rawStrips.map((s: any) => s.id);
+  const [{ data: profiles }, { data: photos }, { data: stickers }] = await Promise.all([
+    supabase.from('profiles').select('*'),
+    supabase.from('strip_photos').select('*').in('photostrip_id', stripIds),
+    supabase.from('strip_stickers').select('*').in('photostrip_id', stripIds),
+  ]);
+
+  const profileMap = new Map((profiles || []).map((p: any) => [p.id, p]));
+
+  return rawStrips
+    .filter((s: any) => !s.id.startsWith('demo-') && s.id !== 'demo-strip-1')
+    .map((s: any) =>
+      normalizePhotostrip({
+        ...s,
+        creator: profileMap.get(s.created_by),
+        photos: (photos || []).filter((p: any) => p.photostrip_id === s.id),
+        stickers: (stickers || []).filter((st: any) => st.photostrip_id === s.id),
+      })
+    );
+}
+
+/**
  * Fetches all photostrips (standalone and memory-linked) for the Album view, ordered newest-first.
  */
 export async function fetchAlbumPhotostrips(): Promise<Photostrip[]> {
@@ -77,8 +117,10 @@ export async function fetchAlbumPhotostrips(): Promise<Photostrip[]> {
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.warn('Error fetching photostrips:', error.message);
-      return sortStripsNewestFirst(getLocalStrips());
+      console.warn('Error fetching photostrips with joins, trying unjoined query:', error.message);
+      const unjoined = await fetchAlbumPhotostripsUnjoined();
+      saveLocalStrips(unjoined);
+      return unjoined;
     }
 
     const filtered = (data || [])
@@ -89,8 +131,11 @@ export async function fetchAlbumPhotostrips(): Promise<Photostrip[]> {
     saveLocalStrips(filtered);
 
     return filtered;
-  } catch {
-    return getLocalStrips();
+  } catch (err: any) {
+    if (err?.message?.includes('Database read failed')) {
+      throw err;
+    }
+    return sortStripsNewestFirst(getLocalStrips());
   }
 }
 
@@ -188,7 +233,7 @@ export async function createStandalonePhotostrip(
       saveLocalStrips(getLocalStrips().filter((s) => s.id !== newLocalStrip.id));
       if (stripError?.code === '23505') {
         throw new Error(
-          'Your database still has a unique constraint on strip_date. Run migration 06_gmail_identity_and_fixes.sql to allow multiple standalone photostrips per date.'
+          'Your database has a unique constraint on strip_date. Run supabase/schema_fresh_setup.sql (or drop the strip_date constraint) to allow multiple standalone photostrips per date.'
         );
       }
       throw new Error(stripError?.message || 'Failed to save standalone photostrip.');
