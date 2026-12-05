@@ -148,10 +148,6 @@ npm run build
    - `dikshapanwar2010@gmail.com`
 5. Go to **Project Settings → API** and copy your **Project URL** (`VITE_SUPABASE_URL`) and **anon public key** (`VITE_SUPABASE_ANON_KEY`).
 
-### Option B: Flushing Test Data After Testing
-- Open **SQL Editor → New Query** and run [`supabase/flush_test_data.sql`](file:///d:/Projects/website/supabase/flush_test_data.sql) to wipe only test memories, replies, and photostrips while preserving tables, RLS policies, profiles, and Auth users (then empty the `photos` bucket in **Storage → photos** if needed).
-- If you ever get a `permission denied` error after setup, run [`supabase/migrations/01_fix_grants_and_reload_schema.sql`](file:///d:/Projects/website/supabase/migrations/01_fix_grants_and_reload_schema.sql).
-
 ---
 
 ## 🌐 Deploying to Vercel
