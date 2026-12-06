@@ -218,6 +218,13 @@ export function getStickerById(id: string): PixelStickerDef | undefined {
   return PIXEL_STICKERS.find(s => s.id === id);
 }
 
-export function getStickerDataUrl(sticker: PixelStickerDef): string {
-  return `data:image/svg+xml;utf8,${encodeURIComponent(sticker.svgString)}`;
+/**
+ * Converts a pixel-art SVG definition into a crisp, high-resolution data URL
+ * for HTML5 Canvas rendering (`targetSize` defaults to 512px to stay sharp when zoomed).
+ */
+export function getStickerDataUrl(sticker: PixelStickerDef, targetSize = 512): string {
+  const scaledSvg = sticker.svgString
+    .replace(/width="64"/, `width="${targetSize}"`)
+    .replace(/height="64"/, `height="${targetSize}"`);
+  return `data:image/svg+xml;utf8,${encodeURIComponent(scaledSvg)}`;
 }

@@ -410,8 +410,8 @@ export const PhotostripEditor: React.FC<PhotostripEditorProps> = ({
 
           {/* Bottom Caption */}
           <div className="mt-4 text-center">
-            <p className="font-handwriting text-xl text-scrapbook-dark/80">{title}</p>
-            <p className="text-[11px] text-scrapbook-softgray tracking-wider uppercase font-medium">
+            <p className="font-handwriting font-bold text-2xl sm:text-3xl text-scrapbook-dark/90">{title}</p>
+            <p className="text-xs sm:text-sm text-scrapbook-softgray tracking-wider uppercase font-semibold">
               {stripDate}
             </p>
           </div>

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Download, Sparkles, Loader2 } from 'lucide-react';
+import { Download, FileText, Sparkles, Loader2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Photostrip, StripPhoto, StripSticker, BoundaryStyle } from '@/types/database';
 import { getStickerById } from '@/components/stickers/pixelStickers';
-import { exportPhotostripToPng } from '@/utils/exportPhotostrip';
+import { exportPhotostripToPng, exportPhotostripToPdf } from '@/utils/exportPhotostrip';
 import { resolvePhotoUrl } from '@/services/storageService';
 
 interface PhotostripViewerProps {
@@ -16,7 +16,7 @@ interface PhotostripViewerProps {
 
 /**
  * Read-only vertical photostrip renderer displaying stacked 3:4 photo frames,
- * decorative CSS borders, positioned pixel stickers, caption footer, and PNG export button.
+ * decorative CSS borders, positioned pixel stickers, caption footer, and PNG/PDF export buttons.
  */
 export const PhotostripViewer: React.FC<PhotostripViewerProps> = ({
   strip,
@@ -25,23 +25,27 @@ export const PhotostripViewer: React.FC<PhotostripViewerProps> = ({
   showDownloadButton = true,
   className = '',
 }) => {
-  const [isExporting, setIsExporting] = useState(false);
+  const [exportMode, setExportMode] = useState<'png' | 'pdf' | null>(null);
 
-  const handleDownload = async () => {
+  const handleDownload = async (format: 'png' | 'pdf') => {
     try {
-      setIsExporting(true);
-      await exportPhotostripToPng(strip, photos, stickers);
+      setExportMode(format);
+      if (format === 'pdf') {
+        await exportPhotostripToPdf(strip, photos, stickers);
+      } else {
+        await exportPhotostripToPng(strip, photos, stickers);
+      }
       confetti({
         particleCount: 80,
         spread: 60,
         origin: { y: 0.7 },
         colors: ['#EE4F75', '#FF94B8', '#FFD166', '#B388FF'],
       });
-    } catch (err) {
+    } catch (err: any) {
       console.error('Download error:', err);
-      alert('Could not export photostrip. Please try again.');
+      alert(err?.message || `Could not export photostrip as ${format.toUpperCase()}. Please try again.`);
     } finally {
-      setIsExporting(false);
+      setExportMode(null);
     }
   };
 
@@ -67,7 +71,7 @@ export const PhotostripViewer: React.FC<PhotostripViewerProps> = ({
     <div className={`flex flex-col items-center ${className}`}>
       {/* Photostrip Container */}
       <div
-        className={`relative w-full max-w-[340px] sm:max-w-[380px] p-5 sm:p-6 transition-all duration-300 ${getBoundaryClass(
+        className={`relative w-full max-w-[340px] sm:max-w-[360px] p-5 sm:p-6 transition-all duration-300 ${getBoundaryClass(
           strip.boundary_style
         )}`}
         style={{ backgroundColor: strip.background_color || '#FFFFFF' }}
@@ -135,7 +139,7 @@ export const PhotostripViewer: React.FC<PhotostripViewerProps> = ({
               style={{
                 left: `${stk.x_percent}%`,
                 top: `${stk.y_percent}%`,
-                transform: `translate(-50%, -50%) scale(${stk.scale || 1}) rotate(${stk.rotation || 0}deg)`,
+                transform: `translate(-50%, -50%) rotate(${stk.rotation || 0}deg) scale(${stk.scale || 1})`,
                 zIndex: (stk.z_index || 1) + 10,
               }}
               dangerouslySetInnerHTML={{ __html: stickerDef.svgString }}
@@ -145,35 +149,57 @@ export const PhotostripViewer: React.FC<PhotostripViewerProps> = ({
 
         {/* Photostrip Bottom Caption / Date */}
         <div className="mt-4 sm:mt-5 text-center">
-          <p className="font-handwriting text-xl sm:text-2xl text-scrapbook-dark/80 tracking-wide">
+          <p className="font-handwriting font-bold text-2xl sm:text-3xl text-scrapbook-dark/90 tracking-wide">
             {strip.title || 'Cheeku Loves Chikki 💗'}
           </p>
-          <p className="text-xs text-scrapbook-softgray font-medium tracking-wider uppercase mt-0.5">
+          <p className="text-xs sm:text-sm text-scrapbook-softgray font-semibold tracking-wider uppercase mt-0.5">
             {strip.strip_date}
           </p>
         </div>
       </div>
 
-      {/* Download Action */}
+      {/* Download Actions (PNG + On-Demand High-Res PDF) */}
       {showDownloadButton && photos.length > 0 && (
-        <button
-          onClick={handleDownload}
-          disabled={isExporting}
-          className="mt-5 inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-scrapbook-pink-500 hover:bg-scrapbook-pink-600 text-white font-medium text-sm shadow-romantic transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
-        >
-          {isExporting ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Exporting High-Res Strip...</span>
-            </>
-          ) : (
-            <>
-              <Download className="w-4 h-4" />
-              <span>Download Photostrip (PNG)</span>
-              <Sparkles className="w-3.5 h-3.5 text-yellow-200" />
-            </>
-          )}
-        </button>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => handleDownload('png')}
+            disabled={exportMode !== null}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-scrapbook-pink-500 hover:bg-scrapbook-pink-600 text-white font-medium text-sm shadow-romantic transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
+          >
+            {exportMode === 'png' ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Exporting PNG...</span>
+              </>
+            ) : (
+              <>
+                <Download className="w-4 h-4" />
+                <span>Download PNG</span>
+                <Sparkles className="w-3.5 h-3.5 text-yellow-200" />
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleDownload('pdf')}
+            disabled={exportMode !== null}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-scrapbook-pink-50 text-scrapbook-pink-600 border-2 border-scrapbook-pink-300 font-semibold text-sm shadow-soft transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
+          >
+            {exportMode === 'pdf' ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Creating High-Res PDF...</span>
+              </>
+            ) : (
+              <>
+                <FileText className="w-4 h-4" />
+                <span>Download PDF</span>
+              </>
+            )}
+          </button>
+        </div>
       )}
     </div>
   );
