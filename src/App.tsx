@@ -7,6 +7,7 @@ import { CreateMemoryPage } from '@/pages/CreateMemoryPage';
 import { MemoryViewerPage } from '@/pages/MemoryViewerPage';
 import { AlbumPage } from '@/pages/AlbumPage';
 import { CreatePhotostripPage } from '@/pages/CreatePhotostripPage';
+import { LoveTreePage } from '@/pages/LoveTreePage';
 
 /**
  * Root application router wrapping all scrapbook pages in authentication protection.
@@ -61,6 +62,15 @@ export function App() {
             element={
               <ProtectedRoute>
                 <CreatePhotostripPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/love-tree"
+            element={
+              <ProtectedRoute>
+                <LoveTreePage />
               </ProtectedRoute>
             }
           />

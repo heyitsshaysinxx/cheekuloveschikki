@@ -11,6 +11,7 @@ import {
   Loader2,
   Trash2,
   AlertCircle,
+  Sparkles,
 } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
 import { CalendarModal } from '@/components/calendar/CalendarModal';
@@ -87,15 +88,15 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        {/* TWO PROMINENT ACTION CARDS */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+        {/* PROMINENT ACTION CARDS */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {/* Card 1: Our Memories */}
           <a
             href="#memories-section"
             className="group relative bg-white rounded-squircle p-6 shadow-soft border border-scrapbook-pink-100 hover:border-scrapbook-pink-300 hover:shadow-romantic transition-all duration-300 flex items-center justify-between overflow-hidden"
           >
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-scrapbook-pink-50 text-scrapbook-pink-500 group-hover:bg-scrapbook-pink-500 group-hover:text-white transition-colors duration-300 flex items-center justify-center shadow-sm">
+              <div className="w-14 h-14 rounded-2xl bg-scrapbook-pink-50 text-scrapbook-pink-500 group-hover:bg-scrapbook-pink-500 group-hover:text-white transition-colors duration-300 flex items-center justify-center shadow-sm shrink-0">
                 <BookOpen className="w-7 h-7" />
               </div>
               <div>
@@ -107,7 +108,7 @@ export const HomePage: React.FC = () => {
                 </p>
               </div>
             </div>
-            <div className="w-9 h-9 rounded-full bg-scrapbook-pink-50 flex items-center justify-center text-scrapbook-pink-500 group-hover:translate-x-1 transition-transform">
+            <div className="w-9 h-9 rounded-full bg-scrapbook-pink-50 flex items-center justify-center text-scrapbook-pink-500 group-hover:translate-x-1 transition-transform shrink-0">
               <ChevronRight className="w-4 h-4" />
             </div>
           </a>
@@ -118,7 +119,7 @@ export const HomePage: React.FC = () => {
             className="group relative bg-white rounded-squircle p-6 shadow-soft border border-scrapbook-pink-100 hover:border-scrapbook-pink-300 hover:shadow-romantic transition-all duration-300 flex items-center justify-between overflow-hidden"
           >
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-scrapbook-lavender/60 text-purple-600 group-hover:bg-purple-600 group-hover:text-white transition-colors duration-300 flex items-center justify-center shadow-sm">
+              <div className="w-14 h-14 rounded-2xl bg-scrapbook-lavender/60 text-purple-600 group-hover:bg-purple-600 group-hover:text-white transition-colors duration-300 flex items-center justify-center shadow-sm shrink-0">
                 <Images className="w-7 h-7" />
               </div>
               <div>
@@ -130,7 +131,31 @@ export const HomePage: React.FC = () => {
                 </p>
               </div>
             </div>
-            <div className="w-9 h-9 rounded-full bg-scrapbook-pink-50 flex items-center justify-center text-purple-600 group-hover:translate-x-1 transition-transform">
+            <div className="w-9 h-9 rounded-full bg-scrapbook-pink-50 flex items-center justify-center text-purple-600 group-hover:translate-x-1 transition-transform shrink-0">
+              <ChevronRight className="w-4 h-4" />
+            </div>
+          </Link>
+
+          {/* Card 3: Love Tree */}
+          <Link
+            to="/love-tree"
+            className="group relative sm:col-span-2 lg:col-span-1 rounded-squircle p-6 bg-gradient-to-br from-[#fff5f8] via-[#fdf2ff] to-[#f5ecff] border border-pink-200/90 hover:border-pink-400 shadow-soft hover:shadow-[0_12px_32px_-4px_rgba(238,79,117,0.28),0_4px_14px_-2px_rgba(147,51,234,0.16)] transition-all duration-300 flex items-center justify-between overflow-hidden"
+          >
+            <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-pink-300/20 blur-2xl group-hover:bg-purple-400/25 transition-colors pointer-events-none" />
+            <div className="relative z-10 flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-scrapbook-pink-500 to-purple-500 text-white group-hover:scale-105 transition-transform duration-300 flex items-center justify-center shadow-romantic shrink-0">
+                <Sparkles className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="font-bold text-base sm:text-lg bg-gradient-to-r from-scrapbook-pink-600 to-purple-600 bg-clip-text text-transparent">
+                  Love Tree
+                </h3>
+                <p className="text-xs text-scrapbook-softgray mt-0.5">
+                  Our growing cherry blossom 🌸
+                </p>
+              </div>
+            </div>
+            <div className="relative z-10 w-9 h-9 rounded-full bg-white/80 group-hover:bg-gradient-to-r group-hover:from-scrapbook-pink-500 group-hover:to-purple-500 text-scrapbook-pink-500 group-hover:text-white flex items-center justify-center group-hover:translate-x-1 transition-all shadow-sm shrink-0">
               <ChevronRight className="w-4 h-4" />
             </div>
           </Link>
